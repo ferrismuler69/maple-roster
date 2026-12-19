@@ -5,7 +5,17 @@ const HOUR=3600000;
 function onHalfHour(value,zone){try{if(!Number.isSafeInteger(value)||value%60000!==0||typeof zone!=='string'||zone.length>100)return false;const minute=new Intl.DateTimeFormat('en-GB',{timeZone:zone,minute:'2-digit'}).format(new Date(value));return Number(minute)%30===0}catch{return false}}
 const json=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 async function hash(str){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(str))),b=>b.toString(16).padStart(2,'0')).join('')}
-async function authorized(env,code){if(typeof env.ADMIN_CODE!=='string'||env.ADMIN_CODE.length<16||typeof code!=='string'||code.length>256)return false;const a=await hash(code),b=await hash(env.ADMIN_CODE);let diff=0;for(let i=0;i<a.length;i++)diff|=a.charCodeAt(i)^b.charCodeAt(i);return diff===0}
+// Fixed server-side owner password verifier. Do not publish this source repository.
+const OWNER_SALT='a4bf97a1837d0dd3d4895dd3044797af5d4279c26e0af7aac1cdaa7a3cae5e48';
+const OWNER_VERIFIER='dbab5bc4e62498c3373228e39e2dd720e363a440474536a827714c703428f9ec';
+async function authorized(_env,code){
+  if(typeof code!=='string'||code.length<16||code.length>256)return false;
+  const fromHex=s=>Uint8Array.from(s.match(/../g),v=>parseInt(v,16));
+  const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(code),'PBKDF2',false,['deriveBits']);
+  const actual=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:fromHex(OWNER_SALT),iterations:20000},key,256));
+  const expected=fromHex(OWNER_VERIFIER);
+  let diff=0;for(let i=0;i<actual.length;i++)diff|=actual[i]^expected[i];return diff===0;
+}
 async function platforms(db){const row=await db.prepare('SELECT platforms FROM map_settings WHERE map_id=?').bind(MAP_ID).first();return row?JSON.parse(row.platforms):defaults}
 export default {
   async fetch(req,env){
@@ -27,7 +37,7 @@ export default {
       const raw=await req.text();if(raw.length>4096)return json({error:'Request too large.'},413);
       const b=JSON.parse(raw);if(!b||typeof b!=='object')return json({error:'Invalid request.'},400);
       if(b.action==='verify'||b.action==='settings'){
-        if(!await authorized(env,b.code))return json({error:'Incorrect owner code, or owner code not configured.'},403);
+        if(!await authorized(env,b.code))return json({error:'Incorrect owner password.'},403);
         if(b.action==='verify')return json({ok:true});
         if(!Array.isArray(b.platforms)||![4,5].includes(b.platforms.length)||b.platforms.some(p=>typeof p!=='string'||!p.trim()||p.trim().length>30))return json({error:'Enter 4 or 5 valid platform names.'},400);
         await env.DB.prepare('INSERT INTO map_settings(map_id,platforms) VALUES (?,?) ON CONFLICT(map_id) DO UPDATE SET platforms=excluded.platforms').bind(MAP_ID,JSON.stringify(b.platforms.map(p=>p.trim()))).run();

@@ -1,9 +1,9 @@
 # Maple Roster
 
-Four standalone Workers with map-specific reservations and owner settings. No personal information, real email, account tokens, or passwords are included. Each website uses the same D1 database, but records and settings are scoped to its fixed map ID. The four public URLs remain independent.
+Four standalone Workers with map-specific reservations and owner settings. No personal information, real email, account tokens, or plaintext password is included. The Workers contain fixed password verifiers, so keep the source repository PRIVATE. Each website uses the same D1 database, but records and settings are scoped to its fixed map ID. The four public URLs remain independent.
 
 ## Step 1 — GitHub
-Extract the ZIP. Upload the **contents** (four map folders, schema.sql, README.md, and .gitignore) into the root of your repository. Commit the files to main. The repository can be public; keeping it private is also supported by Cloudflare Git integration. Enable GitHub email privacy before making commits.
+Extract the ZIP. Upload the **contents** (four map folders, schema.sql, README.md, and .gitignore) into the root of your repository. Commit the files to main. Keep the repository PRIVATE before uploading this version; the public Worker sites remain public. Cloudflare supports connecting private repositories. Enable GitHub email privacy before making commits.
 
 ## Step 2 — Cloudflare D1
 Sign in to your free Cloudflare account. On the D1 SQL database page create a database called maple-roster. Open that database's Console, paste and run each statement in schema.sql (run separately if required). Copy the database ID displayed in the database overview. Database ID is a resource identifier, not an admin credential.
@@ -19,8 +19,9 @@ Use build command blank, deploy command npx wrangler deploy, and production bran
 Reference: https://developers.cloudflare.com/workers/ci-cd/builds/
 
 ## Step 4 — Owner-only settings
-In each Worker open Settings > Variables and Secrets > Add. Set type Secret, name ADMIN_CODE, value a unique strong password of at least 16 characters. Use the same password for each if you prefer. Do NOT save the password in GitHub source; do not paste it into chat. Select Deploy. The public booking form does not require the owner code. The settings and cancellation actions are server-protected by the code. Only the booking browser or owner can cancel a booking. Cancellation tokens are stored in the booking browser, not shared.
-
+All four Workers have the same owner password chosen in the chat. No ADMIN_CODE secret or owner-setup SQL is needed. Owner authentication is enforced in server-side code, not the HTML sent to players. Only salted password verifiers are included; the plaintext password is not. Password verifiers are sensitive and can be attacked offline if published, especially for patterned passwords. Keep the source repository private. The worker uses a reduced PBKDF2 work factor for the free Worker runtime. For a future password rotation regenerate the verifier and redeploy. The owner may rename platforms or cancel other players' bookings; ordinary players need no password. 
+Existing deployment: upload only the worker.js files from the companion worker-update archive. Leave existing wrangler.jsonc files and D1 ID unchanged; no database reset or migration is required. The full ZIP's wrangler.jsonc files contain placeholders and must be configured before deploying.
+ 
 ## Step 5 — Test before sharing
 Open each live Worker. Choose a future calendar date, click Book platform in the desired platform card, and select military-time start and stop times from the 30-minute dropdowns (e.g. 1200 to 1600). Earlier stop times mean the following day. Check that each platform shows the remaining available 30-minute time ranges and gaps between reservations. Toggle dark mode and refresh to verify the preference is saved. Create a booking for a future time, verify it appears when opened in a second browser, attempt to book the same platform and time (should fail), then cancel it in the original browser. Check that bookings on other map sites are independent. Enter the owner code to rename platforms. Open a private/incognito window to ensure no owner identity or secret is visible. Keep your hosting and GitHub profiles private and use neutral names. The software does not require real names or emails from players.
 
