@@ -1,0 +1,8 @@
+{
+  "name": "sleepy-dungeon-iii",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "wrangler": "4.92.0"
+  }
+}

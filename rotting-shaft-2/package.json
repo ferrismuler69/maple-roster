@@ -1,0 +1,8 @@
+{
+  "name": "rotting-shaft-2",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "wrangler": "4.92.0"
+  }
+}
