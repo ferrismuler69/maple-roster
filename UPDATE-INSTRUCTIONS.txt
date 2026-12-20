@@ -41,3 +41,7 @@ private and rotating to a strong Cloudflare secret in a later update.
 Do not add your actual password or personal information to GitHub.
 
 Calendar arrows now move the selected date one day at a time (including across month and year boundaries).
+
+Leaderboard: All time, Week (Monday–Sunday), Month; periods follow the selected roster calendar date in local time. Filter by platform. Pages contain 25 players. Sleepy Dungeon IIII title includes CH16.
+
+Ranking filters now use native dropdowns matching booking. Rank 1/2/3 have matching gold/silver/bronze text and crowns only; other ranks are white in dark mode and dark text in light mode.
