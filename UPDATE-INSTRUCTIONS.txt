@@ -1,0 +1,43 @@
+MAPLE ROSTER: ALL MAPS UPDATE
+
+This ZIP contains replacement worker.js files only, for:
+- Perilous Descent III CH25
+- Rotting Shaft 2
+- Sleepy Dungeon III
+- Sleepy Dungeon IIII
+
+IMPORTANT: Do not delete any existing repository, Worker, database, or booking tables.
+Keep your existing wrangler.jsonc, package.json, database ID, binding name DB,
+Worker name, Git branch, and map folder unchanged. No SQL migration is needed.
+This update preserves the existing map_bookings and map_settings schema,
+map IDs, owner-password verifier, and browser cancellation-token storage.
+Existing reservations under one hour are not removed; the new minimum
+applies to new reservations only.
+
+Before updating, confirm each Worker is connected to its original D1 database
+and make a backup/export or note the D1 Time Travel recovery point.
+Update Perilous first, check current reservations and platform names,
+then repeat for the other maps. If a title was manually customized in GitHub
+after this source was provided, copy that title to the new worker.js before committing.
+
+1. Extract the ZIP.
+2. Open the existing GitHub repository and the matching map folder.
+3. Click Add file > Upload files; select ONLY that map's worker.js.
+4. Commit to the same branch Cloudflare already deploys from.
+5. Wait for the Cloudflare deployment to succeed; if automatic builds are disabled,
+   deploy the same existing Worker manually.
+6. Refresh the original website and check bookings, owner settings, and leaderboard.
+
+Updates: cleaner roster, green active, red collapsible history, header availability,
+Start now, half-hour future/stop times, minimum one hour, 24-hour HH:MM display,
+standard selects, all-time leaderboard by IGN, existing owner controls.
+Leaderboard measures elapsed reserved time, not actual game activity.
+Cancelled reservations are removed from totals. Overlapping same-IGN times
+are counted once. The leaderboard refreshes about every 30 seconds.
+
+Your old owner-password verifier is retained. Because a public GitHub repo
+exposes a password verifier to offline guessing, consider making the repo
+private and rotating to a strong Cloudflare secret in a later update.
+Do not add your actual password or personal information to GitHub.
+
+Calendar arrows now move the selected date one day at a time (including across month and year boundaries).
