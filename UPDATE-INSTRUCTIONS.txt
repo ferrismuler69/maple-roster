@@ -51,3 +51,5 @@ New: same-browser edits of upcoming reservations (same platform and original boo
 Green active reservations also display an accurate time-left countdown. Both countdowns update every second and transition automatically when training begins or ends.
 
 The clock now has a large standalone 24-hour time display with date and timezone below.
+
+Owner controls: same-browser players can automatically edit or cancel their own booking, no code needed. Owner password unlocks editing/cancelling other bookings. Toggles default to enabled and are saved in a separate map_settings entry; no schema change or database reset. Lost browser data cannot prove ownership of older bookings. Owner can assist in that case.
