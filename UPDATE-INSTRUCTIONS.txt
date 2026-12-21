@@ -59,3 +59,11 @@ New: clickable chronological gaps, daily timeline, early finish retaining elapse
 MOVING TIMELINE UPDATE: Restores the original Book platform buttons and highlights available ranges in green. The hourly timeline follows the current local time; Earlier/Later and Jump to now allow manual navigation. Existing options and database tables are unchanged.
 
 WIDE TIMELINE UPDATE: Brighter green availability, expanded hourly timeline, two-line IGN/time blocks, half-hour ticks, and visible unbooked gaps. Auto-follow aligns the current hour. No changes to reservation data, permissions, or restrictions.
+
+MONOCHROME AVAILABILITY UPDATE: Available timeframes and timeline availability are white with dark text in light mode, black with white text in dark mode. All other colors, rules, and database settings are unchanged.
+
+TWO-DAY TIMELINE UPDATE: Scroll with mouse wheel, trackpad, or scrollbar to see selected date and following date, with date headers and true bookings for both days. Availability is sky blue in both themes. No database or reservation changes.
+
+36-HOUR TIMELINE UPDATE: The timeline covers 36 hours from selected date midnight, with a native horizontal scrollbar above the schedule. No custom mouse wheel interception. Existing colors, rules, permissions and data unchanged.
+
+LIVE RETURN UPDATE: Now marker is white in dark mode and dark in light mode. On today’s date, timeline returns to current hour after 15 seconds of inactivity, with the top scrollbar synced. Other dates stay selected. No data or rule changes.
