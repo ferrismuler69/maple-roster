@@ -1,81 +1,34 @@
-MAPLE ROSTER: ALL MAPS UPDATE
+MAPLE ROSTER — QUICK BOOKING & VISUAL POLISH UPDATE
 
-This ZIP contains replacement worker.js files only, for:
-- Perilous Descent III CH25
-- Rotting Shaft 2
-- Sleepy Dungeon III
-- Sleepy Dungeon IIII
+This archive includes four replacement worker.js files.
+No database or configuration change is needed.
 
-IMPORTANT: Do not delete any existing repository, Worker, database, or booking tables.
-Keep your existing wrangler.jsonc, package.json, database ID, binding name DB,
-Worker name, Git branch, and map folder unchanged. No SQL migration is needed.
-This update preserves the existing map_bookings and map_settings schema,
-map IDs, owner-password verifier, and browser cancellation-token storage.
-Existing reservations under one hour are not removed; the new minimum
-applies to new reservations only.
+1. Extract this ZIP.
+2. In your existing GitHub repository, open the folder for the map you are updating.
+3. Upload only that folder's worker.js, replacing the existing file. Commit to the same branch.
+4. Wait for the existing Cloudflare Worker to deploy. Do not create a new Worker or database.
+5. Refresh the site and verify existing bookings, platform names, the timeline, and a reservation window.
+6. Repeat for each other map.
 
-Before updating, confirm each Worker is connected to its original D1 database
-and make a backup/export or note the D1 Time Travel recovery point.
-Update Perilous first, check current reservations and platform names,
-then repeat for the other maps. If a title was manually customized in GitHub
-after this source was provided, copy that title to the new worker.js before committing.
+IMPORTANT: Keep each map's existing wrangler.jsonc, package.json, Worker name,
+DB binding, D1 database ID, and map directory. Do not delete or reset any
+database, booking table, or repository. Backup the D1 database before redeploying
+and start with one map to confirm your setup. Existing bookings, owner options,
+leaderboard history and same-browser reservation tokens use the identical existing
+server code and data schema. The owner password verifier is unchanged.
+If you manually customized a map/channel title in GitHub after the previous update,
+copy that title into the new worker.js before committing.
 
-1. Extract the ZIP.
-2. Open the existing GitHub repository and the matching map folder.
-3. Click Add file > Upload files; select ONLY that map's worker.js.
-4. Commit to the same branch Cloudflare already deploys from.
-5. Wait for the Cloudflare deployment to succeed; if automatic builds are disabled,
-   deploy the same existing Worker manually.
-6. Refresh the original website and check bookings, owner settings, and leaderboard.
+What's new:
+- Clear hour and half-hour timeline marks; individually clickable silver availability.
+- Centered Open Time Slots; click a time range to preselect it in the booking window.
+- Centered booking cards, consistent headings, capitalization, and spacing.
+- Live local clock and selected start countdown inside the booking window.
+- Quick Booking: 1h, 2h, 3h, 4h, 6h, and 8h. Unavailable durations are disabled;
+  immediate starts round the end time up to the next half-hour where needed.
+- Side-by-side time selectors and compact booking window, with a sticky confirm
+  action for smaller screens.
+- Existing light/dark themes, booking restrictions and owner options preserved.
 
-Updates: cleaner roster, green active, red collapsible history, header availability,
-Start now, half-hour future/stop times, minimum one hour, 24-hour HH:MM display,
-standard selects, all-time leaderboard by IGN, existing owner controls.
-Leaderboard measures elapsed reserved time, not actual game activity.
-Cancelled reservations are removed from totals. Overlapping same-IGN times
-are counted once. The leaderboard refreshes about every 30 seconds.
-
-Your old owner-password verifier is retained. Because a public GitHub repo
-exposes a password verifier to offline guessing, consider making the repo
-private and rotating to a strong Cloudflare secret in a later update.
-Do not add your actual password or personal information to GitHub.
-
-Calendar arrows now move the selected date one day at a time (including across month and year boundaries).
-
-Leaderboard: All time, Week (Monday–Sunday), Month; periods follow the selected roster calendar date in local time. Filter by platform. Pages contain 25 players. Sleepy Dungeon IIII title includes CH16.
-
-Ranking filters now use native dropdowns matching booking. Rank 1/2/3 have matching gold/silver/bronze text and crowns only; other ranks are white in dark mode and dark text in light mode.
-
-New: same-browser edits of upcoming reservations (same platform and original booking date); active reservations can update the end time only. Expired reservations cannot be edited. Updates are atomic and preserve the original booking ID and cancellation token. Upcoming cards count down each second; the local clock is larger.
-
-Green active reservations also display an accurate time-left countdown. Both countdowns update every second and transition automatically when training begins or ends.
-
-The clock now has a large standalone 24-hour time display with date and timezone below.
-
-Owner controls: same-browser players can automatically edit or cancel their own booking, no code needed. Owner password unlocks editing/cancelling other bookings. Toggles default to enabled and are saved in a separate map_settings entry; no schema change or database reset. Lost browser data cannot prove ownership of older bookings. Owner can assist in that case.
-
-New: clickable chronological gaps, daily timeline, early finish retaining elapsed minutes, one-click extensions, customizable duration and booking limits, platform closure and same-IGN overlap prevention within each map. Daily reservation limit uses UTC days; zero means unlimited. Existing reservations are never removed by new restrictions. No database schema changes.
-
-MOVING TIMELINE UPDATE: Restores the original Book platform buttons and highlights available ranges in green. The hourly timeline follows the current local time; Earlier/Later and Jump to now allow manual navigation. Existing options and database tables are unchanged.
-
-WIDE TIMELINE UPDATE: Brighter green availability, expanded hourly timeline, two-line IGN/time blocks, half-hour ticks, and visible unbooked gaps. Auto-follow aligns the current hour. No changes to reservation data, permissions, or restrictions.
-
-MONOCHROME AVAILABILITY UPDATE: Available timeframes and timeline availability are white with dark text in light mode, black with white text in dark mode. All other colors, rules, and database settings are unchanged.
-
-TWO-DAY TIMELINE UPDATE: Scroll with mouse wheel, trackpad, or scrollbar to see selected date and following date, with date headers and true bookings for both days. Availability is sky blue in both themes. No database or reservation changes.
-
-36-HOUR TIMELINE UPDATE: The timeline covers 36 hours from selected date midnight, with a native horizontal scrollbar above the schedule. No custom mouse wheel interception. Existing colors, rules, permissions and data unchanged.
-
-LIVE RETURN UPDATE: Now marker is white in dark mode and dark in light mode. On today’s date, timeline returns to current hour after 15 seconds of inactivity, with the top scrollbar synced. Other dates stay selected. No data or rule changes.
-
-COMPACT BOOKABLE TIMELINE: Smaller timeline rows, quieter grid and clickable blue availability. Click opens the existing reservation menu, with a valid start preselected and end choices limited to the available gap. Supports following-day slots, same rules and database.
-
-ROLLING 24-HOUR TIMELINE: Today starts 1 hour before current local time and extends 23 hours forward. On another selected date the 24-hour window starts at midnight. Expired reservations are hidden only in timeline, not in roster history or rankings. Available buttons say Available to Book. No database changes.
-
-RED/CHARCOAL THEME: YouTube-inspired light (white/red) and dark (charcoal/red) palette. Blue availability, green active, amber upcoming, red expired history and ranking crown colors preserved. CSS only; no booking or database changes.
-
-SILVER AVAILABILITY: Available timeframe cards, timeline slots and legend now use silver with dark text in both themes. Red booking buttons and reservation colors stay unchanged. CSS only; no booking or database changes.
-
-SILVER TIMELINE FIX: The inner clickable buttons now explicitly share the available timeframe palette, overriding the old global dark-theme blue button style. Silver blocks, labels and legend match in both modes. CSS only.
-
-MIDNIGHT + UPCOMING UPDATE: Timeline includes previous local date hours, fetches preceding bookings, and retains a live 24-hour window when viewing tomorrow just before midnight or yesterday just after midnight. Other selected dates start at 23:00 the preceding day. Platform headings are centered/bold. Only the next upcoming reservation is shown by default in each roster column; later upcoming reservations have an expand toggle. Timeline still shows all current/future bookings. Database schema and server booking rules unchanged.
+JavaScript syntax validated for all four files. Live deployment has not been tested
+on your actual databases; verify one map first.
