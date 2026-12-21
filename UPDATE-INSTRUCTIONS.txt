@@ -53,3 +53,9 @@ Green active reservations also display an accurate time-left countdown. Both cou
 The clock now has a large standalone 24-hour time display with date and timezone below.
 
 Owner controls: same-browser players can automatically edit or cancel their own booking, no code needed. Owner password unlocks editing/cancelling other bookings. Toggles default to enabled and are saved in a separate map_settings entry; no schema change or database reset. Lost browser data cannot prove ownership of older bookings. Owner can assist in that case.
+
+New: clickable chronological gaps, daily timeline, early finish retaining elapsed minutes, one-click extensions, customizable duration and booking limits, platform closure and same-IGN overlap prevention within each map. Daily reservation limit uses UTC days; zero means unlimited. Existing reservations are never removed by new restrictions. No database schema changes.
+
+MOVING TIMELINE UPDATE: Restores the original Book platform buttons and highlights available ranges in green. The hourly timeline follows the current local time; Earlier/Later and Jump to now allow manual navigation. Existing options and database tables are unchanged.
+
+WIDE TIMELINE UPDATE: Brighter green availability, expanded hourly timeline, two-line IGN/time blocks, half-hour ticks, and visible unbooked gaps. Auto-follow aligns the current hour. No changes to reservation data, permissions, or restrictions.
