@@ -45,3 +45,9 @@ Calendar arrows now move the selected date one day at a time (including across m
 Leaderboard: All time, Week (Monday–Sunday), Month; periods follow the selected roster calendar date in local time. Filter by platform. Pages contain 25 players. Sleepy Dungeon IIII title includes CH16.
 
 Ranking filters now use native dropdowns matching booking. Rank 1/2/3 have matching gold/silver/bronze text and crowns only; other ranks are white in dark mode and dark text in light mode.
+
+New: same-browser edits of upcoming reservations (same platform and original booking date); active reservations can update the end time only. Expired reservations cannot be edited. Updates are atomic and preserve the original booking ID and cancellation token. Upcoming cards count down each second; the local clock is larger.
+
+Green active reservations also display an accurate time-left countdown. Both countdowns update every second and transition automatically when training begins or ends.
+
+The clock now has a large standalone 24-hour time display with date and timezone below.
