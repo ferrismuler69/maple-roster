@@ -67,3 +67,13 @@ TWO-DAY TIMELINE UPDATE: Scroll with mouse wheel, trackpad, or scrollbar to see 
 36-HOUR TIMELINE UPDATE: The timeline covers 36 hours from selected date midnight, with a native horizontal scrollbar above the schedule. No custom mouse wheel interception. Existing colors, rules, permissions and data unchanged.
 
 LIVE RETURN UPDATE: Now marker is white in dark mode and dark in light mode. On today’s date, timeline returns to current hour after 15 seconds of inactivity, with the top scrollbar synced. Other dates stay selected. No data or rule changes.
+
+COMPACT BOOKABLE TIMELINE: Smaller timeline rows, quieter grid and clickable blue availability. Click opens the existing reservation menu, with a valid start preselected and end choices limited to the available gap. Supports following-day slots, same rules and database.
+
+ROLLING 24-HOUR TIMELINE: Today starts 1 hour before current local time and extends 23 hours forward. On another selected date the 24-hour window starts at midnight. Expired reservations are hidden only in timeline, not in roster history or rankings. Available buttons say Available to Book. No database changes.
+
+RED/CHARCOAL THEME: YouTube-inspired light (white/red) and dark (charcoal/red) palette. Blue availability, green active, amber upcoming, red expired history and ranking crown colors preserved. CSS only; no booking or database changes.
+
+SILVER AVAILABILITY: Available timeframe cards, timeline slots and legend now use silver with dark text in both themes. Red booking buttons and reservation colors stay unchanged. CSS only; no booking or database changes.
+
+SILVER TIMELINE FIX: The inner clickable buttons now explicitly share the available timeframe palette, overriding the old global dark-theme blue button style. Silver blocks, labels and legend match in both modes. CSS only.
