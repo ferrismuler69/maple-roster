@@ -77,3 +77,5 @@ RED/CHARCOAL THEME: YouTube-inspired light (white/red) and dark (charcoal/red) p
 SILVER AVAILABILITY: Available timeframe cards, timeline slots and legend now use silver with dark text in both themes. Red booking buttons and reservation colors stay unchanged. CSS only; no booking or database changes.
 
 SILVER TIMELINE FIX: The inner clickable buttons now explicitly share the available timeframe palette, overriding the old global dark-theme blue button style. Silver blocks, labels and legend match in both modes. CSS only.
+
+MIDNIGHT + UPCOMING UPDATE: Timeline includes previous local date hours, fetches preceding bookings, and retains a live 24-hour window when viewing tomorrow just before midnight or yesterday just after midnight. Other selected dates start at 23:00 the preceding day. Platform headings are centered/bold. Only the next upcoming reservation is shown by default in each roster column; later upcoming reservations have an expand toggle. Timeline still shows all current/future bookings. Database schema and server booking rules unchanged.
