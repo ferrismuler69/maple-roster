@@ -1,0 +1,145 @@
+MAPLE ROSTER — FIVE MAP UPDATE
+December 22, 2026
+For your existing maple-roster GitHub repository (main branch).
+
+WHAT CHANGED
+============
+Every map's Owner Settings now has a Website Titles section:
+- Reservation title changes the main heading and the map name in Discord
+  notifications (up to 100 characters).
+- Browser tab title changes the browser tab label independently (up to 120).
+Each map saves its own settings. Existing titles, passwords, map IDs, Worker
+addresses, booking history, platform settings and owner preferences are
+preserved. Titles use the existing public settings response, so no extra
+recurring database queries have been added.
+The new second Perilous Descent III site starts with no reservations.
+
+STEP 1: UPLOAD TO THE SAME GITHUB REPOSITORY
+============================================
+Extract the ZIP. Upload ALL FIVE map folders to maple-roster's ROOT:
+  perilous-descent-iii/worker.js
+  perilous-descent-iii-2/worker.js
+  perilous-descent-iii-2/wrangler.jsonc
+  rotting-shaft-2/worker.js
+  sleepy-dungeon-iii/worker.js
+  sleepy-dungeon-iiii/worker.js
+
+Open the repository, choose Add file > Upload files, and drag in the five
+folders (not the enclosing ZIP or this instruction file). Commit to main.
+This updates existing worker.js files and creates the new folder.
+Do not delete your existing configuration files, README.md, schema.sql or
+other GitHub files. Do not replace the entire repository.
+Your four connected Workers should deploy through their normal Git workflow.
+Check the deployments and refresh each website once.
+
+IMPORTANT SECURITY: The screenshot shows a public GitHub repository. The
+existing project uses server-side password verifiers, not plaintext owner
+passwords. A public verifier can still be attacked offline. Make the
+repository private before uploading; this does not make your deployed
+websites private. If you have exposed any credentials already, rotate
+them. For the owner password, the existing verifier is preserved to avoid
+locking you out; a future migration to a Cloudflare secret and a new owner
+code is recommended. Do not upload Discord tokens or client secrets.
+If you make the repository private, reauthorize Cloudflare's access if needed.
+
+STEP 2: FIND YOUR EXISTING DATABASE
+==================================
+1. Cloudflare dashboard > Workers & Pages > original perilous-descent-iii.
+2. Click Bindings, find the D1 binding named DB, and note its database name.
+3. Open Storage & databases > D1 SQL Database > that exact database.
+4. Copy the database UUID shown in the dashboard, or locate the database
+   name and ID in the original map's Wrangler configuration.
+5. Confirm that it is your already optimized database (map_rank_snapshots
+   and mr_opt_book_* indexes present). No need to redo optimization SQL
+   if already applied. Do not create, reset or delete any database.
+
+STEP 3: COMPLETE THE NEW MAP CONFIG IN GITHUB
+============================================
+1. Open the new perilous-descent-iii-2 folder in the same GitHub repository.
+2. Open wrangler.jsonc. Click the pencil icon (Edit this file).
+3. Replace REPLACE_WITH_EXISTING_DATABASE_NAME with the exact name from
+   Step 2. Replace REPLACE_WITH_EXISTING_DATABASE_ID with the exact UUID.
+   Leave the quotation marks in place. Do not change any other field.
+4. Commit the edit to main.
+This file already sets DB, worker.js, Worker name, and the every-minute cron.
+The two placeholders MUST be changed before first deployment. No separate
+database, config change in the four existing folders, or SQL is required.
+
+STEP 4: CREATE THE FIFTH CLOUDFLARE WORKER
+=======================================
+Cloudflare dashboard > Workers & Pages > Create application > GitHub.
+(Depending on the dashboard, the button may read Import a repository.)
+Choose the EXISTING maple-roster repository. Set:
+
+  Worker/project name: perilous-descent-iii-2
+  Production branch: main
+  Root directory: perilous-descent-iii-2
+  Build command: [leave blank]
+  Deploy command: npx wrangler deploy
+
+In a monorepo, root directory is essential; it tells the build which folder
+contains the Wrangler file and worker.js. DO NOT choose the existing
+perilous-descent-iii directory or overwrite any existing Worker.
+If shown, set Build watch paths / Include paths to:
+  perilous-descent-iii-2/**
+Save and Deploy. Wait for a successful result.
+Open the new Worker > Bindings to check DB is connected to your existing
+database. Under Settings > Triggers check the cron expression is * * * * *.
+These are configured by the uploaded Wrangler file; no duplicate trigger
+is needed. The expected new workers.dev address is:
+  https://perilous-descent-iii-2.ferrismuler69.workers.dev
+If the actual address differs, update DISCORD_ORIGIN in the new worker.js
+and the Discord callback in Step 5 to match it. The existing URLs are unchanged.
+
+STEP 5: DISCORD (IF YOU USE IT)
+=============================
+On the new Worker choose Settings > Variables and Secrets.
+Use the same Discord application and bot credentials as the original map.
+Add the following 5 names with their original or desired values:
+  DISCORD_CLIENT_ID            Text
+  DISCORD_CLIENT_SECRET        Secret
+  DISCORD_BOT_TOKEN            Secret
+  DISCORD_ALERTS_CHANNEL_ID     Text
+  DISCORD_OPENINGS_CHANNEL_ID   Text
+Use your desired channel IDs; if you reuse existing channel IDs, both maps
+send notifications there. Retrieve secret values from your own secure records;
+existing encrypted dashboard values might not be recoverable. Do not reset
+the bot token or client secret unless necessary, since doing so can break the
+other four maps. Do not post secrets in GitHub, screenshots or chat.
+Deploy the settings. In Discord Developer Portal > application > OAuth2,
+ADD this redirect URI (keep all the existing ones):
+  https://perilous-descent-iii-2.ferrismuler69.workers.dev/discord/callback
+Save Changes.
+
+STEP 6: CHECK YOUR WEBSITES
+==========================
+On the new website, open Owner Settings and unlock with your existing code.
+Change either title and save. Refresh to confirm persistence. Check that
+the original four retain their bookings and defaults until you change them.
+Make a test reservation on the new map, then check the original map does
+not contain it. Test Discord link and Needs Fill notifications if configured.
+
+The reservation title and browser tab title do not change the Worker URL.
+The default new titles are Perilous Descent III CH25 (2) and Perilous
+Descent III CH25 (2) | Maple Roster. You can change the channel number.
+When an initial page loads, the default title may appear briefly until the
+saved settings are loaded. Other visitors will see the new titles on their
+next fresh settings response.
+Optimized refresh intervals, history, live countdowns, local clock, Discord
+alerts and four-hour leaderboards all remain. The additional Worker itself
+does consume additional Cloudflare resources. Monitor account-wide total usage.
+
+TEST STATUS
+===========
+Local JavaScript, SQLite-compatible D1 and mocked Discord tests passed:
+all five independent title settings, owner authorization, existing booking
+and owner preference preservation, title validation and persistence, map
+separation, conflict checks, booking changes, 4-hour snapshot behavior,
+Discord availability alerts and links. Live Cloudflare deploy is not tested.
+The actual D1 name and UUID must be supplied by you.
+
+Cloudflare documentation:
+https://developers.cloudflare.com/workers/ci-cd/builds/advanced-setups/
+https://developers.cloudflare.com/workers/ci-cd/builds/
+https://developers.cloudflare.com/workers/wrangler/configuration/#d1-databases
+https://developers.cloudflare.com/workers/configuration/cron-triggers/
