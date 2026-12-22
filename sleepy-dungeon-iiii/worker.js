@@ -194,17 +194,17 @@ async function availabilityWasSent(env,key){
  return !!await env.DB.prepare('SELECT event_key FROM map_discord_sent WHERE map_id=? AND event_key=? AND sent_at>0').bind(MAP_ID,key).first();
 }
 async function nearAvailability(env,opts,names,now,all,end){
- const candidates=[],accepted=[],discard=[];
+ const candidates=[],accepted=[],discard=[],alertUntil=now+3*HOUR;
  const byPlatform=names.map((_,i)=>all.filter(r=>r.platform===i));
- // Keep future cancellations queued until the released opening is within an hour.
- const queue=await env.DB.prepare('SELECT id,platform,start_ms,end_ms FROM map_discord_openings WHERE map_id=? AND end_ms>? AND start_ms<=? ORDER BY start_ms,id LIMIT 20').bind(MAP_ID,now,now+HOUR).all();
+ // Keep future cancellations queued until the released opening is within three hours.
+ const queue=await env.DB.prepare('SELECT id,platform,start_ms,end_ms FROM map_discord_openings WHERE map_id=? AND end_ms>? AND start_ms<=? ORDER BY start_ms,id LIMIT 20').bind(MAP_ID,now,alertUntil).all();
  for(const r of queue.results){
   if(r.platform>=names.length||(opts.closedMask&(1<<r.platform))){discard.push(r.id);continue}
   const key='opening:'+r.id;
   if(await availabilityWasSent(env,key)){discard.push(r.id);continue}
   const gaps=openIntervals(byPlatform[r.platform],Math.max(r.start_ms,now),Math.min(r.end_ms,end)).map(([a,b])=>bookableGap(a,b,opts,now)).filter(Boolean);
   if(!gaps.length){if(r.end_ms<=end)discard.push(r.id);continue}
-  const ready=gaps.filter(([a])=>a<=now+HOUR);
+  const ready=gaps.filter(([a])=>a<=alertUntil);
   if(!ready.length)continue;
   accepted.push({key,id:r.id});
   for(const [a,b] of ready)candidates.push({platform:r.platform,start:a,end:b});
@@ -213,9 +213,9 @@ async function nearAvailability(env,opts,names,now,all,end){
  for(let i=0;i<names.length;i++){
   if(opts.closedMask&(1<<i))continue;
   for(const [a,b] of openIntervals(byPlatform[i],now,end)){
-   if(a<=now||a>now+HOUR)continue;
+   if(a<=now||a>alertUntil)continue;
    const slot=bookableGap(a,b,opts,now);
-   if(!slot||slot[0]>now+HOUR)continue;
+   if(!slot||slot[0]>alertUntil)continue;
    const key='advance:'+i+':'+a;
    if(await availabilityWasSent(env,key))continue;
    accepted.push({key});
@@ -226,7 +226,7 @@ async function nearAvailability(env,opts,names,now,all,end){
   // One grouped post rather than one post per cancellation/platform.
   const fields=availabilityFields(candidates,names);
   const group='opening-list:'+await hash(accepted.map(x=>x.key).sort().join('|'));
-  const message={embeds:[{title:'Openings Within the Next Hour',color:0x57a773,description:'**'+DISCORD_MAP_TITLE+'**\nBookable now or starting within 1 hour. All times are local to you.',fields}],components:discordButton('View Available Slots',DISCORD_ORIGIN+'/')};
+  const message={embeds:[{title:'Openings Within the Next 3 Hours',color:0x57a773,description:'**'+DISCORD_MAP_TITLE+'**\nBookable now or starting within 3 hours. All times are local to you.',fields}],components:discordButton('View Available Slots',DISCORD_ORIGIN+'/')};
   const sent=await deliverDiscord(env,env.DISCORD_OPENINGS_CHANNEL_ID,group,message,now);
   if(sent||await availabilityWasSent(env,group)){
    const statements=[];
