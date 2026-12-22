@@ -1,145 +1,104 @@
-MAPLE ROSTER — FIVE MAP UPDATE
-December 22, 2026
-For your existing maple-roster GitHub repository (main branch).
+MAPLE ROSTER — GAP PREVENTION, TIMELINE & NOON AVAILABILITY
+Five-map update | December 22, 2026
+White availability button revision with compact 30m gap labels.
 
-WHAT CHANGED
-============
-Every map's Owner Settings now has a Website Titles section:
-- Reservation title changes the main heading and the map name in Discord
-  notifications (up to 100 characters).
-- Browser tab title changes the browser tab label independently (up to 120).
-Each map saves its own settings. Existing titles, passwords, map IDs, Worker
-addresses, booking history, platform settings and owner preferences are
-preserved. Titles use the existing public settings response, so no extra
-recurring database queries have been added.
-The new second Perilous Descent III site starts with no reservations.
+UPLOAD
+======
+Extract the ZIP and upload the five map folders to the ROOT of your existing
+maple-roster GitHub repository (same as before). Only these files change:
 
-STEP 1: UPLOAD TO THE SAME GITHUB REPOSITORY
-============================================
-Extract the ZIP. Upload ALL FIVE map folders to maple-roster's ROOT:
   perilous-descent-iii/worker.js
   perilous-descent-iii-2/worker.js
-  perilous-descent-iii-2/wrangler.jsonc
   rotting-shaft-2/worker.js
   sleepy-dungeon-iii/worker.js
   sleepy-dungeon-iiii/worker.js
 
-Open the repository, choose Add file > Upload files, and drag in the five
-folders (not the enclosing ZIP or this instruction file). Commit to main.
-This updates existing worker.js files and creates the new folder.
-Do not delete your existing configuration files, README.md, schema.sql or
-other GitHub files. Do not replace the entire repository.
-Your four connected Workers should deploy through their normal Git workflow.
-Check the deployments and refresh each website once.
+Do not upload this README unless desired. Do not delete any existing files,
+Wrangler configurations, DB bindings, secrets, Discord application redirects or
+Cron Triggers. The new archive deliberately does NOT contain wrangler.jsonc:
+the previously configured database name and UUID must stay unchanged.
+No database migration or SQL changes are needed if the December 22 optimized
+version is running. The new neighbor checks use the existing optimization
+indexes mr_opt_book_platform_end and mr_opt_book_start.
 
-IMPORTANT SECURITY: The screenshot shows a public GitHub repository. The
-existing project uses server-side password verifiers, not plaintext owner
-passwords. A public verifier can still be attacked offline. Make the
-repository private before uploading; this does not make your deployed
-websites private. If you have exposed any credentials already, rotate
-them. For the owner password, the existing verifier is preserved to avoid
-locking you out; a future migration to a Cloudflare secret and a new owner
-code is recommended. Do not upload Discord tokens or client secrets.
-If you make the repository private, reauthorize Cloudflare's access if needed.
+Commit to main, check each existing Worker's deployment, and reload all five
+websites. Ask current visitors to reload their tabs once. Existing bookings,
+history, titles, platform names, and other owner settings are retained.
 
-STEP 2: FIND YOUR EXISTING DATABASE
-==================================
-1. Cloudflare dashboard > Workers & Pages > original perilous-descent-iii.
-2. Click Bindings, find the D1 binding named DB, and note its database name.
-3. Open Storage & databases > D1 SQL Database > that exact database.
-4. Copy the database UUID shown in the dashboard, or locate the database
-   name and ID in the original map's Wrangler configuration.
-5. Confirm that it is your already optimized database (map_rank_snapshots
-   and mr_opt_book_* indexes present). No need to redo optimization SQL
-   if already applied. Do not create, reset or delete any database.
+WHAT CHANGED
+============
+1. GAP PREVENTION
+   A booking cannot leave an unbookable gap shorter than that map's configured
+   minimum duration immediately before or after the booking, between actual
+   neighboring reservations. For example, with a one-hour minimum:
+   a booking ends 12:00; a proposed booking beginning 12:30 would leave a
+   short future gap. The start dropdown instead offers valid starts such as
+   12:00 or 13:00 (provided those choices fit the schedule). End choices also
+   cannot leave a short gap before the following booking.
 
-STEP 3: COMPLETE THE NEW MAP CONFIG IN GITHUB
-============================================
-1. Open the new perilous-descent-iii-2 folder in the same GitHub repository.
-2. Open wrangler.jsonc. Click the pencil icon (Edit this file).
-3. Replace REPLACE_WITH_EXISTING_DATABASE_NAME with the exact name from
-   Step 2. Replace REPLACE_WITH_EXISTING_DATABASE_ID with the exact UUID.
-   Leave the quotation marks in place. Do not change any other field.
-4. Commit the edit to main.
-This file already sets DB, worker.js, Worker name, and the every-minute cron.
-The two placeholders MUST be changed before first deployment. No separate
-database, config change in the four existing folders, or SQL is required.
+   Existing 30-minute vacancies bounded by two reservations can be booked in
+   full, even if the owner normally requires a minimum of one hour. Arbitrary
+   30-minute bookings remain disallowed. The exact exception and both gap
+   checks are validated atomically by the server on new bookings and ordinary
+   edits, using existing indexes. No extra database request is added.
 
-STEP 4: CREATE THE FIFTH CLOUDFLARE WORKER
-=======================================
-Cloudflare dashboard > Workers & Pages > Create application > GitHub.
-(Depending on the dashboard, the button may read Import a repository.)
-Choose the EXISTING maple-roster repository. Set:
+   Existing reservations never move. A player can still cancel or finish early
+   (may create a gap, which other players can fill). Past time cannot be
+   recovered: new bookings are not forced to start before the current time.
+   Owners retain their existing administrative edit override. Leaving an
+   already-existing boundary unchanged during edits does not block the edit.
 
-  Worker/project name: perilous-descent-iii-2
-  Production branch: main
-  Root directory: perilous-descent-iii-2
-  Build command: [leave blank]
-  Deploy command: npx wrangler deploy
+2. TIMELINE
+   One continuous white, clickable “Available to Book” button per vacancy, with 30-minute
+   fills labeled “+ 30m”. Red plus icon, tactile border, hover/focus treatment. Sleeker rounded reservations, cleaner grid and more compact
+   spacing. Improved sticky platform header, clipped current-time marker,
+   responsive skinny mobile platform column. Click any part of an open block
+   and the form offers available times around that position. The Now button
+   replaces the automatic 15-second jump-back while browsing.
 
-In a monorepo, root directory is essential; it tells the build which folder
-contains the Wrangler file and worker.js. DO NOT choose the existing
-perilous-descent-iii directory or overwrite any existing Worker.
-If shown, set Build watch paths / Include paths to:
-  perilous-descent-iii-2/**
-Save and Deploy. Wait for a successful result.
-Open the new Worker > Bindings to check DB is connected to your existing
-database. Under Settings > Triggers check the cron expression is * * * * *.
-These are configured by the uploaded Wrangler file; no duplicate trigger
-is needed. The expected new workers.dev address is:
-  https://perilous-descent-iii-2.ferrismuler69.workers.dev
-If the actual address differs, update DISCORD_ORIGIN in the new worker.js
-and the Discord callback in Step 5 to match it. The existing URLs are unchanged.
+3. DAILY DISCORD AVAILABILITY
+   The next 24-hour availability notification now defaults to 12:00 PM Pacific
+   (noon PST in winter, noon PDT in summer), per map. On the first updated
+   read, existing stored daily-hour settings from the prior version are treated
+   as noon. Any future hour change in Owner Settings is saved and honored.
+   Existing enable/disable choices remain unchanged. The notification is
+   deduplicated by Pacific date and sent during the configured hour; the next
+   post is the next eligible scheduled run (normally near the top of the hour).
+   Existing personal reminders, 15-minute Needs Fill, and advance alerts
+   continue, with the eligible 30-minute vacancies included when appropriate.
 
-STEP 5: DISCORD (IF YOU USE IT)
-=============================
-On the new Worker choose Settings > Variables and Secrets.
-Use the same Discord application and bot credentials as the original map.
-Add the following 5 names with their original or desired values:
-  DISCORD_CLIENT_ID            Text
-  DISCORD_CLIENT_SECRET        Secret
-  DISCORD_BOT_TOKEN            Secret
-  DISCORD_ALERTS_CHANNEL_ID     Text
-  DISCORD_OPENINGS_CHANNEL_ID   Text
-Use your desired channel IDs; if you reuse existing channel IDs, both maps
-send notifications there. Retrieve secret values from your own secure records;
-existing encrypted dashboard values might not be recoverable. Do not reset
-the bot token or client secret unless necessary, since doing so can break the
-other four maps. Do not post secrets in GitHub, screenshots or chat.
-Deploy the settings. In Discord Developer Portal > application > OAuth2,
-ADD this redirect URI (keep all the existing ones):
-  https://perilous-descent-iii-2.ferrismuler69.workers.dev/discord/callback
-Save Changes.
+4. OPTIMIZATION
+   - 5-minute calendar auto-refresh and immediate feedback for the player's
+     own changes stay.
+   - Public shared calendar cache increased from one minute to two minutes.
+     The cache version is bumped. Stale cross-location data can linger until
+     refresh/TTL; the server still checks conflicts and gap rules on writes.
+   - Leaderboard is collapsed initially and loads only on explicit expansion.
+     Ranking snapshots stay at four hours; existing filters are retained.
+   - Countdown and timeline movement are local to the browser. The timeline
+     no longer rebuilds its entire time grid every minute.
+   - Existing short-gap enforcement uses indexed subqueries in the same write.
+   - Discord daily eligibility is checked before an unnecessary daily-only
+     database window scan; a single window serves multiple notification types.
 
-STEP 6: CHECK YOUR WEBSITES
-==========================
-On the new website, open Owner Settings and unlock with your existing code.
-Change either title and save. Refresh to confirm persistence. Check that
-the original four retain their bookings and defaults until you change them.
-Make a test reservation on the new map, then check the original map does
-not contain it. Test Discord link and Needs Fill notifications if configured.
+The additional neighbor checks read a small indexed range when users book/edit.
+Actual Cloudflare row counts vary with traffic, historical records, and query
+mix. No guarantee of a particular daily resource limit is made.
 
-The reservation title and browser tab title do not change the Worker URL.
-The default new titles are Perilous Descent III CH25 (2) and Perilous
-Descent III CH25 (2) | Maple Roster. You can change the channel number.
-When an initial page loads, the default title may appear briefly until the
-saved settings are loaded. Other visitors will see the new titles on their
-next fresh settings response.
-Optimized refresh intervals, history, live countdowns, local clock, Discord
-alerts and four-hour leaderboards all remain. The additional Worker itself
-does consume additional Cloudflare resources. Monitor account-wide total usage.
-
-TEST STATUS
-===========
-Local JavaScript, SQLite-compatible D1 and mocked Discord tests passed:
-all five independent title settings, owner authorization, existing booking
-and owner preference preservation, title validation and persistence, map
-separation, conflict checks, booking changes, 4-hour snapshot behavior,
-Discord availability alerts and links. Live Cloudflare deploy is not tested.
-The actual D1 name and UUID must be supplied by you.
-
-Cloudflare documentation:
-https://developers.cloudflare.com/workers/ci-cd/builds/advanced-setups/
-https://developers.cloudflare.com/workers/ci-cd/builds/
-https://developers.cloudflare.com/workers/wrangler/configuration/#d1-databases
-https://developers.cloudflare.com/workers/configuration/cron-triggers/
+VALIDATION
+==========
+Local JavaScript syntax tests, SQLite-backed D1-compatible and mocked Discord
+tests passed, including:
+  * same map IDs, URLs and owner verifiers
+  * original booking/edits/cancel/finish, history, isolation, ranking snapshots
+  * gap prevention on both edges, existing 30-minute fill, arbitrary short
+    booking rejection, adjacent short booking boundaries, editing and elapsed
+    boundary handling
+  * migration of existing daily hour to noon, later owner override
+  * noon PST and PDT delivery and duplicate prevention
+  * Discord 15-minute notifications and separate map title/link
+Live Cloudflare deployment and real Discord message sending were NOT tested.
+The preview HTML is a standalone, sample-data demonstration, not connected to
+Cloudflare or Discord. Its scripts parse successfully; browser rendering could
+not be automated in the available environment. Verify real desktop/mobile
+layout after deploying or use the separate preview file locally first.
