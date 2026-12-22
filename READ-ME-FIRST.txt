@@ -1,3 +1,37 @@
+MAPLE ROSTER — DISCORD DM WITH CHANNEL FALLBACK
+Five-map update | December 22, 2026
+
+Personal reservation-start alerts now go to the opted-in player's private
+Discord DM first. If Discord definitively rejects or cannot open/send the DM,
+the original alerts channel mentions the player. A successful DM does not
+also post in the channel. Transient rate limits and uncertain message-send
+outcomes defer to the existing scheduled retry and deduplication lease to
+reduce duplicate notifications. This is not a guarantee of delivery if
+Discord or Cloudflare is unavailable, rate-limited, or notifications are off.
+Existing booking alert opt-ins are retained, with the new method described
+in the booking form and My Reservations. Public daily availability, advance
+openings, and Needs Fill messages remain in their original channel.
+
+NO new database migration, Discord application, variables, secrets,
+OAuth2 redirects, cron schedule or wrangler.jsonc are needed if the previous
+optimized update is installed. Keep the existing alerts channel ID for the
+fallback and server membership verification.
+
+Upload only the five map folders to the root of your existing GitHub repo.
+Commit to main, check each Cloudflare deployment, then reload. Test one map
+first using your own connected Discord account and an alert-enabled booking.
+Verify one DM; for fallback testing, disable DMs from the shared server and
+test again, then re-enable DMs. Check channel permission/notification settings
+if fallback is not received. No production Discord messages were sent by
+the local tests.
+
+Existing database queries, indexes, settings, leaderboard and reminder
+eligibility are unchanged; one additional Discord API request normally opens
+or retrieves the DM. Rejected DMs may need one additional fallback request.
+No extra D1 read/write queries are added per delivery.
+
+PREVIOUS RELEASE NOTES
+======================
 MAPLE ROSTER — LEADERBOARD VISIBILITY UPDATE
 Five maps | December 22, 2026
 
