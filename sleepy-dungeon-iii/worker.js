@@ -193,7 +193,39 @@ function availabilityFields(entries,names){
 async function availabilityWasSent(env,key){
  return !!await env.DB.prepare('SELECT event_key FROM map_discord_sent WHERE map_id=? AND event_key=? AND sent_at>0').bind(MAP_ID,key).first();
 }
-async function nearAvailability(env,opts,names,now,all,end){
+
+// One Needs Fill notification per continuous vacant period, including never-booked platforms.
+// The previous completed reservation provides a stable boundary, independent of the rolling clock.
+async function needsFillAvailability(env,opts,names,now,all,end){
+ const previous=await env.DB.prepare('SELECT platform,MAX(end_ms) AS last_end FROM map_bookings WHERE map_id=? AND end_ms<=? GROUP BY platform').bind(MAP_ID,now).all();
+ const lastEnd=new Map(previous.results.map(r=>[r.platform,r.last_end]));
+ const entries=[],keys=[];
+ for(let i=0;i<names.length;i++){
+  if(opts.closedMask&(1<<i))continue;
+  const rows=all.filter(r=>r.platform===i);
+  const first=openIntervals(rows,now,end)[0];
+  if(!first||first[0]!==now)continue;
+  const slot=bookableGap(first[0],first[1],opts,now);
+  if(!slot)continue;
+  const key='needs-fill:'+i+':'+(lastEnd.get(i)??'empty');
+  if(await availabilityWasSent(env,key))continue;
+  entries.push({platform:i,start:slot[0],end:slot[1]});
+  keys.push(key);
+ }
+ if(!entries.length)return [];
+ const group='needs-fill-list:'+await hash(keys.slice().sort().join('|'));
+ const msg={embeds:[{title:'Available Now — Needs Fill',color:0x36a269,description:'**'+DISCORD_MAP_TITLE+'**\nThese platforms are unoccupied and have bookable time remaining. Times are local to you.',fields:availabilityFields(entries,names)}],components:discordButton('View Available Slots',DISCORD_ORIGIN+'/')};
+ const done=await deliverDiscord(env,env.DISCORD_OPENINGS_CHANNEL_ID,group,msg,now);
+ if(!done&&!await availabilityWasSent(env,group))return [];
+ // Record individual vacancy keys so a change on one platform cannot repost another.
+ await env.DB.batch(keys.flatMap(key=>[
+  env.DB.prepare('INSERT INTO map_discord_sent(map_id,event_key,lease_until,sent_at) VALUES(?,?,?,?) ON CONFLICT(map_id,event_key) DO UPDATE SET sent_at=excluded.sent_at,lease_until=excluded.lease_until').bind(MAP_ID,key,now,now),
+  env.DB.prepare('DELETE FROM map_discord_sent WHERE map_id=? AND event_key LIKE ? AND event_key<>?').bind(MAP_ID,key.slice(0,key.lastIndexOf(':')+1)+'%',key)
+ ]));
+ return entries;
+}
+
+async function nearAvailability(env,opts,names,now,all,end,justAnnounced=[]){
  const candidates=[],accepted=[],discard=[],alertUntil=now+3*HOUR;
  const byPlatform=names.map((_,i)=>all.filter(r=>r.platform===i));
  // Keep future cancellations queued until the released opening is within three hours.
@@ -206,10 +238,14 @@ async function nearAvailability(env,opts,names,now,all,end){
   if(!gaps.length){if(r.end_ms<=end)discard.push(r.id);continue}
   const ready=gaps.filter(([a])=>a<=alertUntil);
   if(!ready.length)continue;
+  // If the same current gap was just included in Needs Fill, consume that release
+  // without a redundant second message. Future openings still get advance alerts.
+  const remaining=ready.filter(([a,b])=>!justAnnounced.some(e=>e.platform===r.platform&&a>=e.start&&b<=e.end));
+  if(!remaining.length){discard.push(r.id);continue}
   accepted.push({key,id:r.id});
-  for(const [a,b] of ready)candidates.push({platform:r.platform,start:a,end:b});
+  for(const [a,b] of remaining)candidates.push({platform:r.platform,start:a,end:b});
  }
- // Also announce real gaps scheduled to begin within the next hour after training.
+ // Also announce real gaps scheduled to begin within the next three hours after training.
  for(let i=0;i<names.length;i++){
   if(opts.closedMask&(1<<i))continue;
   for(const [a,b] of openIntervals(byPlatform[i],now,end)){
@@ -248,7 +284,7 @@ async function discordTick(env,now=Date.now()){
  if(new Date(now).getUTCHours()===11&&new Date(now).getUTCMinutes()===5){
   await env.DB.prepare('DELETE FROM map_discord_links WHERE map_id=? AND NOT EXISTS (SELECT 1 FROM map_bookings b WHERE b.map_id=map_discord_links.map_id AND b.id=map_discord_links.booking_id AND b.end_ms>?)').bind(MAP_ID,now).run();
   await env.DB.prepare('DELETE FROM map_discord_openings WHERE map_id=? AND end_ms<=?').bind(MAP_ID,now).run();
-  await env.DB.prepare('DELETE FROM map_discord_sent WHERE map_id=? AND lease_until<?').bind(MAP_ID,now-30*86400000).run();
+  await env.DB.prepare('DELETE FROM map_discord_sent WHERE map_id=? AND lease_until<? AND event_key NOT LIKE ?').bind(MAP_ID,now-30*86400000,'needs-fill:%').run();
  }
  const opts=await getOptions(env.DB),names=await platforms(env.DB);
  if(opts.discordAlerts&&snow(env.DISCORD_ALERTS_CHANNEL_ID)){
@@ -263,7 +299,7 @@ async function discordTick(env,now=Date.now()){
  if(snow(env.DISCORD_OPENINGS_CHANNEL_ID)&&(daily||near)){
   const end=now+24*HOUR;
   const all=await env.DB.prepare('SELECT platform,start_ms,end_ms FROM map_bookings WHERE map_id=? AND start_ms<? AND end_ms>? ORDER BY start_ms').bind(MAP_ID,end,now).all();
-  if(near)await nearAvailability(env,opts,names,now,all.results,end);
+  if(near){const justAnnounced=await needsFillAvailability(env,opts,names,now,all.results,end);await nearAvailability(env,opts,names,now,all.results,end,justAnnounced);}
   if(daily){
    const key='daily:'+p.year+'-'+p.month+'-'+p.day;
    if(await availabilityWasSent(env,key))return;
