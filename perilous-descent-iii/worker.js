@@ -80,7 +80,25 @@ async function discordFetch(env,path,init={}){
 }
 async function discordRoute(req,env,url){
  if(url.origin!==DISCORD_ORIGIN)return json({error:'Discord is not configured for this website address.'},400);
- if(url.pathname==='/discord/status'&&req.method==='GET')return json({enabled:discordReady(env),connected:!!await discordIdentity(req,env)});
+ if(url.pathname==='/discord/status'&&req.method==='GET'){
+  const checkId=x=>x==null||x===''?'missing':typeof x!=='string'?'not text':snow(x)?'ok':'invalid ID format';
+  return json({
+    enabled:discordReady(env),
+    connected:!!await discordIdentity(req,env),
+    checks:{
+      botToken:!!env.DISCORD_BOT_TOKEN,
+      clientId:snow(env.DISCORD_CLIENT_ID),
+      clientSecret:!!env.DISCORD_CLIENT_SECRET,
+      alertsChannel:snow(env.DISCORD_ALERTS_CHANNEL_ID),
+      openingsChannel:snow(env.DISCORD_OPENINGS_CHANNEL_ID)
+    },
+    idFormat:{
+      clientId:checkId(env.DISCORD_CLIENT_ID),
+      alertsChannel:checkId(env.DISCORD_ALERTS_CHANNEL_ID),
+      openingsChannel:checkId(env.DISCORD_OPENINGS_CHANNEL_ID)
+    }
+  });
+ }
  if(!discordReady(env))return json({error:'Discord alerts are not configured yet.'},503);
  if(url.pathname==='/discord/connect'&&req.method==='GET'){
   const state=crypto.randomUUID()+crypto.randomUUID(),p=new URLSearchParams({client_id:env.DISCORD_CLIENT_ID,response_type:'code',redirect_uri:DISCORD_ORIGIN+'/discord/callback',scope:'identify',state});
