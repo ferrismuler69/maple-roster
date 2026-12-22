@@ -1,3 +1,19 @@
+MAPLE ROSTER — LEADERBOARD VISIBILITY UPDATE
+Five maps | December 22, 2026
+
+Latest change: the entire Training Leaderboard header is clickable. A prominent
+Show leaderboard button and trophy icon make it easier to find; the mobile
+button fills the panel width. The label changes to Hide leaderboard when open.
+It still starts collapsed, loads only when opened, and retains the 4-hour
+shared ranking snapshots, filtering and refresh. No new requests are added.
+The previous optimized booking, timeline and Discord logic is unchanged.
+
+UPLOAD: Extract the ZIP, then upload only these five folders to the root of
+your existing maple-roster GitHub repository. Commit to main and check the
+Cloudflare deployments. Do not delete any existing files or change bindings.
+If the previous optimized update is already deployed, no SQL migration is
+needed. The full previous update instructions follow.
+
 MAPLE ROSTER — GAP PREVENTION, TIMELINE & NOON AVAILABILITY
 Five-map update | December 22, 2026
 White availability button revision with compact 30m gap labels.
