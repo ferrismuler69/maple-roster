@@ -8,7 +8,7 @@
     {
       "binding": "DB",
       "database_name": "REPLACE_WITH_EXISTING_DATABASE_NAME",
-      "database_id": "REPLACE_WITH_EXISTING_DATABASE_ID"
+      "database_id": "52fcdcfe-82d3-4f09-826b-b2c3fdef7e93"
     }
   ],
   "triggers": {
