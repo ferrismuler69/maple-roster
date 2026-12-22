@@ -166,12 +166,88 @@ function bookableGap(a,b,opts,now){
 }
 function pacificParts(t){const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:DISCORD_TZ,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(t).map(x=>[x.type,x.value]));return p}
 function pacificMidnight(y,m,d){const wanted=Date.UTC(y,m-1,d);let t=wanted;for(let i=0;i<3;i++){const p=pacificParts(t);t+=wanted-Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute)}return t}
+
+// Discord availability lists cover only the rolling 24-hour window.
+function availabilityFields(entries,names){
+ const fields=[];
+ for(let i=0;i<names.length;i++){
+  const sorted=entries.filter(e=>e.platform===i).sort((a,b)=>a.start-b.start||a.end-b.end);
+  const merged=[];
+  for(const e of sorted){
+   const last=merged.at(-1);
+   if(last&&e.start<=last.end)last.end=Math.max(last.end,e.end);
+   else merged.push({...e});
+  }
+  if(!merged.length)continue;
+  const lines=[];let used=0;
+  for(const e of merged){
+   const line='• '+discordRange(e.start,e.end)+' · [Book slot]('+directBookUrl(i,e.start,e.end)+')';
+   if(used+line.length+1>970)break;
+   lines.push(line);used+=line.length+1;
+  }
+  if(lines.length<merged.length)lines.push('More slots on the website.');
+  fields.push({name:discordSafe(names[i]),value:lines.join('\n'),inline:false});
+ }
+ return fields;
+}
+async function availabilityWasSent(env,key){
+ return !!await env.DB.prepare('SELECT event_key FROM map_discord_sent WHERE map_id=? AND event_key=? AND sent_at>0').bind(MAP_ID,key).first();
+}
+async function nearAvailability(env,opts,names,now,all,end){
+ const candidates=[],accepted=[],discard=[];
+ const byPlatform=names.map((_,i)=>all.filter(r=>r.platform===i));
+ // Keep future cancellations queued until the released opening is within an hour.
+ const queue=await env.DB.prepare('SELECT id,platform,start_ms,end_ms FROM map_discord_openings WHERE map_id=? AND end_ms>? AND start_ms<=? ORDER BY start_ms,id LIMIT 20').bind(MAP_ID,now,now+HOUR).all();
+ for(const r of queue.results){
+  if(r.platform>=names.length||(opts.closedMask&(1<<r.platform))){discard.push(r.id);continue}
+  const key='opening:'+r.id;
+  if(await availabilityWasSent(env,key)){discard.push(r.id);continue}
+  const gaps=openIntervals(byPlatform[r.platform],Math.max(r.start_ms,now),Math.min(r.end_ms,end)).map(([a,b])=>bookableGap(a,b,opts,now)).filter(Boolean);
+  if(!gaps.length){if(r.end_ms<=end)discard.push(r.id);continue}
+  const ready=gaps.filter(([a])=>a<=now+HOUR);
+  if(!ready.length)continue;
+  accepted.push({key,id:r.id});
+  for(const [a,b] of ready)candidates.push({platform:r.platform,start:a,end:b});
+ }
+ // Also announce real gaps scheduled to begin within the next hour after training.
+ for(let i=0;i<names.length;i++){
+  if(opts.closedMask&(1<<i))continue;
+  for(const [a,b] of openIntervals(byPlatform[i],now,end)){
+   if(a<=now||a>now+HOUR)continue;
+   const slot=bookableGap(a,b,opts,now);
+   if(!slot||slot[0]>now+HOUR)continue;
+   const key='advance:'+i+':'+a;
+   if(await availabilityWasSent(env,key))continue;
+   accepted.push({key});
+   candidates.push({platform:i,start:slot[0],end:slot[1]});
+  }
+ }
+ if(candidates.length){
+  // One grouped post rather than one post per cancellation/platform.
+  const fields=availabilityFields(candidates,names);
+  const group='opening-list:'+await hash(accepted.map(x=>x.key).sort().join('|'));
+  const message={embeds:[{title:'Openings Within the Next Hour',color:0x57a773,description:'**'+DISCORD_MAP_TITLE+'**\nBookable now or starting within 1 hour. All times are local to you.',fields}],components:discordButton('View Available Slots',DISCORD_ORIGIN+'/')};
+  const sent=await deliverDiscord(env,env.DISCORD_OPENINGS_CHANNEL_ID,group,message,now);
+  if(sent||await availabilityWasSent(env,group)){
+   const statements=[];
+   for(const a of accepted){
+    statements.push(env.DB.prepare('INSERT INTO map_discord_sent(map_id,event_key,lease_until,sent_at) VALUES(?,?,?,?) ON CONFLICT(map_id,event_key) DO UPDATE SET sent_at=excluded.sent_at,lease_until=excluded.lease_until').bind(MAP_ID,a.key,now,now));
+    if(a.id)discard.push(a.id);
+   }
+   for(const id of new Set(discard))statements.push(env.DB.prepare('DELETE FROM map_discord_openings WHERE map_id=? AND id=?').bind(MAP_ID,id));
+   if(statements.length)await env.DB.batch(statements);
+   return;
+  }
+ }
+ if(discard.length)await env.DB.batch([...new Set(discard)].map(id=>env.DB.prepare('DELETE FROM map_discord_openings WHERE map_id=? AND id=?').bind(MAP_ID,id)));
+}
+
 async function discordTick(env,now=Date.now()){
  if(!env.DB||!env.DISCORD_BOT_TOKEN)return;
  // Daily cleanup: Discord identities are no longer needed after reservations expire.
  if(new Date(now).getUTCHours()===11&&new Date(now).getUTCMinutes()===5){
   await env.DB.prepare('DELETE FROM map_discord_links WHERE map_id=? AND NOT EXISTS (SELECT 1 FROM map_bookings b WHERE b.map_id=map_discord_links.map_id AND b.id=map_discord_links.booking_id AND b.end_ms>?)').bind(MAP_ID,now).run();
-  await env.DB.prepare('DELETE FROM map_discord_openings WHERE map_id=? AND created_ms<?').bind(MAP_ID,now-86400000).run();
+  await env.DB.prepare('DELETE FROM map_discord_openings WHERE map_id=? AND end_ms<=?').bind(MAP_ID,now).run();
   await env.DB.prepare('DELETE FROM map_discord_sent WHERE map_id=? AND lease_until<?').bind(MAP_ID,now-30*86400000).run();
  }
  const opts=await getOptions(env.DB),names=await platforms(env.DB);
@@ -180,27 +256,28 @@ async function discordTick(env,now=Date.now()){
   for(const r of due.results){if(!snow(r.discord_id))continue;const key='start:'+r.id+':'+r.start_ms;
    await deliverDiscord(env,env.DISCORD_ALERTS_CHANNEL_ID,key,{content:'<@'+r.discord_id+'> Your training reservation is starting now!',allowed_mentions:{parse:[],users:[r.discord_id]},embeds:[{title:"You're Up!",color:0x36a269,description:'**'+DISCORD_MAP_TITLE+'**\n'+discordSafe(names[r.platform]||'Platform '+(r.platform+1))+'\n'+discordRange(r.start_ms,r.end_ms)}],components:discordButton('View Roster',DISCORD_ORIGIN+'/')},now)}
  }
- if(snow(env.DISCORD_OPENINGS_CHANNEL_ID)&&opts.discordOpenings&&opts.bookingsOpen){
-  const queue=await env.DB.prepare('SELECT id,platform,start_ms,end_ms FROM map_discord_openings WHERE map_id=? AND created_ms>=? ORDER BY created_ms LIMIT 5').bind(MAP_ID,now-86400000).all();
-  for(const r of queue.results){
-   if(r.end_ms<=now||r.platform>=names.length||(opts.closedMask&(1<<r.platform))){await env.DB.prepare('DELETE FROM map_discord_openings WHERE map_id=? AND id=?').bind(MAP_ID,r.id).run();continue}
-   const rows=await env.DB.prepare('SELECT start_ms,end_ms FROM map_bookings WHERE map_id=? AND platform=? AND start_ms<? AND end_ms>? ORDER BY start_ms').bind(MAP_ID,r.platform,r.end_ms,Math.max(r.start_ms,now)).all();
-   const gaps=openIntervals(rows.results,Math.max(r.start_ms,now),r.end_ms).map(([a,b])=>bookableGap(a,b,opts,now)).filter(Boolean);
-   if(!gaps.length){await env.DB.prepare('DELETE FROM map_discord_openings WHERE map_id=? AND id=?').bind(MAP_ID,r.id).run();continue}
-   // One message per released interval; if split, list all gaps, book the first.
-   const [a,b]=gaps[0],key='opening:'+r.id;
-   const done=await deliverDiscord(env,env.DISCORD_OPENINGS_CHANNEL_ID,key,{embeds:[{title:'New Opening Available',color:0xbfc2c7,description:'**'+DISCORD_MAP_TITLE+'**\n'+discordSafe(names[r.platform])+'\n'+gaps.map(([x,y])=>discordRange(x,y)).join('\n')}],components:discordButton('Book This Slot',directBookUrl(r.platform,a,b))},now);
-   if(done||await env.DB.prepare('SELECT event_key FROM map_discord_sent WHERE map_id=? AND event_key=? AND sent_at>0').bind(MAP_ID,key).first())await env.DB.prepare('DELETE FROM map_discord_openings WHERE map_id=? AND id=?').bind(MAP_ID,r.id).run();
-  }
- }
+
  const p=pacificParts(now);
- if(opts.discordDaily&&opts.bookingsOpen&&snow(env.DISCORD_OPENINGS_CHANNEL_ID)&&+p.hour===9){
-  const key='daily:'+p.year+'-'+p.month+'-'+p.day;
-  if(await env.DB.prepare('SELECT event_key FROM map_discord_sent WHERE map_id=? AND event_key=? AND sent_at>0').bind(MAP_ID,key).first())return;
-  const end=pacificMidnight(+p.year,+p.month,+p.day+1);
+ const daily=opts.discordDaily&&opts.bookingsOpen&&+p.hour===9;
+ const near=opts.discordOpenings&&opts.bookingsOpen;
+ if(snow(env.DISCORD_OPENINGS_CHANNEL_ID)&&(daily||near)){
+  const end=now+24*HOUR;
   const all=await env.DB.prepare('SELECT platform,start_ms,end_ms FROM map_bookings WHERE map_id=? AND start_ms<? AND end_ms>? ORDER BY start_ms').bind(MAP_ID,end,now).all();
-  const fields=names.map((n,i)=>{const gaps=(opts.closedMask&(1<<i))?[]:openIntervals(all.results.filter(r=>r.platform===i),now,end).map(([a,b])=>bookableGap(a,b,opts,now)).filter(Boolean);return {name:discordSafe(n),value:gaps.length?gaps.slice(0,8).map(([a,b])=>discordRange(a,b)).join('\n')+(gaps.length>8?'\nMore on the website.':''):'No bookable time remaining',inline:false}});
-  await deliverDiscord(env,env.DISCORD_OPENINGS_CHANNEL_ID,key,{embeds:[{title:"Today's Available Time Slots",description:DISCORD_MAP_TITLE+' · Pacific calendar day; timestamps display in your local zone.',fields,color:0xd60026}],components:discordButton('View Available Reservations',DISCORD_ORIGIN+'/')},now);
+  if(near)await nearAvailability(env,opts,names,now,all.results,end);
+  if(daily){
+   const key='daily:'+p.year+'-'+p.month+'-'+p.day;
+   if(await availabilityWasSent(env,key))return;
+   const entries=[];
+   for(let i=0;i<names.length;i++){
+    if(opts.closedMask&(1<<i))continue;
+    for(const [a,b] of openIntervals(all.results.filter(r=>r.platform===i),now,end)){
+     const gap=bookableGap(a,b,opts,now);
+     if(gap)entries.push({platform:i,start:gap[0],end:gap[1]});
+    }
+   }
+   const fields=availabilityFields(entries,names);
+   await deliverDiscord(env,env.DISCORD_OPENINGS_CHANNEL_ID,key,{embeds:[{title:'Available Training Slots · Next 24 Hours',description:'**'+DISCORD_MAP_TITLE+'**\n'+discordRange(now,end)+(fields.length?'\nTimes display in your local time zone.':'\nNo bookable time slots in the next 24 hours.'),fields,color:0xbfc2c7}],components:discordButton('View Available Slots',DISCORD_ORIGIN+'/')},now);
+  }
  }
 }
 
