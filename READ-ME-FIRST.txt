@@ -1,3 +1,20 @@
+MAPLE ROSTER — DISCORD REMINDER BANNER
+Five-map update | December 22, 2026
+
+The existing Discord banner now explains that connecting Discord and enabling
+training alerts sends a private DM at reservation start, with a server alerts
+channel mention if DMs are blocked. Connected players see the same delivery
+information and where to manage notifications; paused reminders are clearly
+identified, whether connected or not. Wording and layout only: the previous
+DM-with-fallback backend is unchanged, as are all optimizations.
+
+Extract and upload the five map folders to your existing GitHub repo root,
+commit and let Cloudflare redeploy. No additional Cloudflare settings, variables,
+SQL, or Discord setup are required if the previous optimized version is installed.
+The archive includes all previous release changes.
+
+PREVIOUS RELEASE NOTES
+======================
 MAPLE ROSTER — DISCORD DM WITH CHANNEL FALLBACK
 Five-map update | December 22, 2026
 
